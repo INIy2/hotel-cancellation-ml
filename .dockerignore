@@ -1,0 +1,23 @@
+# В контекст сборки попадает только то, что нужно образу.
+.git
+.github
+.venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+.ipynb_checkpoints
+
+data
+models
+reports
+notebooks
+tests
+
+*.md
+!README.md
+Dockerfile
+docker-compose.yml
+.pre-commit-config.yaml

@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    name: Lint, types, tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Poetry
+        run: pipx install "poetry==2.5.1"
+
+      - name: Cache virtualenv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: venv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('poetry.lock') }}
+
+      - name: Install dependencies
+        run: poetry install --no-interaction
+
+      - name: Cache pre-commit hooks
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      # Те же хуки, что и локально перед коммитом: обойти их через --no-verify не получится
+      - name: Pre-commit (ruff, ruff-format, mypy, poetry check, гигиена файлов)
+        run: poetry run pre-commit run --all-files --show-diff-on-failure
+
+      - name: Mypy (с полным окружением проекта)
+        run: poetry run mypy
+
+      - name: Tests
+        run: poetry run pytest
+
+  pipeline:
+    name: End-to-end ML pipeline
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Poetry
+        run: pipx install "poetry==2.5.1"
+      - name: Install dependencies
+        run: poetry install --no-interaction
+      - name: Run full pipeline
+        run: poetry run poe pipeline
+      - name: Upload reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: reports/
+
+  docker:
+    name: Docker image
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+      - name: Build image
+        run: docker build -t hotel-cancellation-ml .
+      - name: Smoke test
+        run: |
+          docker run --rm hotel-cancellation-ml --help
+          docker run --rm hotel-cancellation-ml download

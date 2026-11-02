@@ -1,0 +1,31 @@
+# Сценарии запуска в Docker; данные, модели и отчёты сохраняются на хосте.
+#   docker compose build
+#   docker compose run --rm pipeline     # весь пайплайн: данные -> обучение -> переобучение -> отчёты
+#   docker compose run --rm predict      # скоринг новой партии production-моделью
+#   docker compose run --rm retrain      # один цикл автоматического переобучения
+#   docker compose run --rm status       # версии моделей в реестре
+
+x-app: &app
+  build: .
+  image: hotel-cancellation-ml:latest
+  volumes:
+    - ./data:/app/data
+    - ./models:/app/models
+    - ./reports:/app/reports
+
+services:
+  pipeline:
+    <<: *app
+    command: ["pipeline"]
+
+  predict:
+    <<: *app
+    command: ["predict", "--output", "reports/predictions.csv"]
+
+  retrain:
+    <<: *app
+    command: ["retrain", "--fail-on-reject"]
+
+  status:
+    <<: *app
+    command: ["status"]
