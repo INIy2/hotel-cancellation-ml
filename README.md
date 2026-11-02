@@ -125,7 +125,7 @@ MLflow в проекте нет: ему нужен отдельный серве
 Нужны Python 3.11-3.13 и Poetry 2.0 или новее.
 
 ```bash
-git clone https://github.com/OWNER/hotel-cancellation-ml.git
+git clone https://github.com/INIy2/hotel-cancellation-ml.git
 cd hotel-cancellation-ml
 poetry install                    # окружение .venv внутри проекта
 poetry run pre-commit install     # проверки перед каждым коммитом

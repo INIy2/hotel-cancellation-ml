@@ -104,7 +104,7 @@ flowchart LR
 ## Как проверить
 
 ```bash
-git clone https://github.com/OWNER/hotel-cancellation-ml.git
+git clone https://github.com/INIy2/hotel-cancellation-ml.git
 cd hotel-cancellation-ml
 poetry install                            # окружение из poetry.lock в .venv
 poetry run pre-commit run --all-files     # все 14 проверок
