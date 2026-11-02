@@ -1,0 +1,495 @@
+[
+  {
+    "month": "2017-01",
+    "status": "skipped",
+    "batches": [
+      "2017-01.csv"
+    ],
+    "quarantined": [],
+    "trigger": {
+      "fired": [],
+      "new_rows": 2836,
+      "psi": {
+        "lead_time": 0.2319,
+        "total_nights": 0.035,
+        "total_guests": 0.0359,
+        "market_segment": 0.1429,
+        "distribution_channel": 0.0135,
+        "deposit_type": 0.0047,
+        "customer_type": 0.1826,
+        "country": 0.196
+      },
+      "drifted_features": {
+        "lead_time": 0.2319
+      },
+      "drift_share": 0.125,
+      "model_age_days": 31
+    },
+    "version": null,
+    "champion_version": "v1",
+    "challenger_metrics": null,
+    "champion_metrics": null,
+    "quality_gate": null,
+    "report_path": "reports\\retrain\\20261102T200457686697_skipped.json"
+  },
+  {
+    "month": "2017-02",
+    "status": "skipped",
+    "batches": [
+      "2017-01.csv",
+      "2017-02.csv"
+    ],
+    "quarantined": [],
+    "trigger": {
+      "fired": [],
+      "new_rows": 6120,
+      "psi": {
+        "lead_time": 0.2181,
+        "total_nights": 0.0304,
+        "total_guests": 0.0098,
+        "market_segment": 0.0893,
+        "distribution_channel": 0.0091,
+        "deposit_type": 0.0056,
+        "customer_type": 0.1234,
+        "country": 0.0938
+      },
+      "drifted_features": {
+        "lead_time": 0.2181
+      },
+      "drift_share": 0.125,
+      "model_age_days": 59
+    },
+    "version": null,
+    "champion_version": "v1",
+    "challenger_metrics": null,
+    "champion_metrics": null,
+    "quality_gate": null,
+    "report_path": "reports\\retrain\\20261102T200457909223_skipped.json"
+  },
+  {
+    "month": "2017-03",
+    "status": "deployed",
+    "batches": [
+      "2017-01.csv",
+      "2017-02.csv",
+      "2017-03.csv"
+    ],
+    "quarantined": [],
+    "trigger": {
+      "fired": [
+        "new_data_volume"
+      ],
+      "new_rows": 9782,
+      "psi": {
+        "lead_time": 0.0995,
+        "total_nights": 0.0179,
+        "total_guests": 0.0141,
+        "market_segment": 0.0647,
+        "distribution_channel": 0.004,
+        "deposit_type": 0.0051,
+        "customer_type": 0.1086,
+        "country": 0.0659
+      },
+      "drifted_features": {},
+      "drift_share": 0.0,
+      "model_age_days": 90
+    },
+    "version": "v2",
+    "champion_version": "v1",
+    "challenger_metrics": {
+      "n_rows": 12727.0,
+      "roc_auc": 0.8704442745987412,
+      "pr_auc": 0.7068170777770425,
+      "brier": 0.13264193013920955,
+      "threshold": 0.42857142857142855,
+      "precision": 0.6920341394025604,
+      "recall": 0.5537848605577689,
+      "f1": 0.6152386974391401,
+      "accuracy": 0.8087530447081009,
+      "actual_cancel_rate": 0.27610591655535477,
+      "predicted_cancel_rate": 0.2403821053590817,
+      "net_benefit_eur": 51860.0,
+      "net_benefit_per_1000_bookings_eur": 4074.8016028914903
+    },
+    "champion_metrics": {
+      "n_rows": 12727.0,
+      "roc_auc": 0.8482448151602857,
+      "pr_auc": 0.6792578215219239,
+      "brier": 0.1441020233500429,
+      "threshold": 0.42857142857142855,
+      "precision": 0.6945233265720081,
+      "recall": 0.4871940808195788,
+      "f1": 0.5726710152199365,
+      "accuracy": 0.7992456981221027,
+      "actual_cancel_rate": 0.27610591655535477,
+      "predicted_cancel_rate": 0.2155845630935132,
+      "net_benefit_eur": 45890.0,
+      "net_benefit_per_1000_bookings_eur": 3605.720122574055
+    },
+    "quality_gate": {
+      "passed": true,
+      "checks": [
+        {
+          "name": "min_test_rows",
+          "value": 12727.0,
+          "threshold": 500,
+          "passed": true,
+          "description": "Достаточный объём тестовой выборки"
+        },
+        {
+          "name": "min_roc_auc",
+          "value": 0.8704442745987412,
+          "threshold": 0.8,
+          "passed": true,
+          "description": "Качество ранжирования не ниже минимума"
+        },
+        {
+          "name": "max_roc_auc",
+          "value": 0.8704442745987412,
+          "threshold": 0.98,
+          "passed": true,
+          "description": "Нет признаков утечки таргета (слишком высокий ROC-AUC)"
+        },
+        {
+          "name": "max_brier",
+          "value": 0.13264193013920955,
+          "threshold": 0.18,
+          "passed": true,
+          "description": "Вероятности достаточно откалиброваны"
+        },
+        {
+          "name": "no_roc_auc_degradation",
+          "value": 0.8704442745987412,
+          "threshold": 0.8432448151602857,
+          "passed": true,
+          "description": "ROC-AUC не хуже текущей production-модели"
+        },
+        {
+          "name": "no_brier_degradation",
+          "value": 0.13264193013920955,
+          "threshold": 0.1491020233500429,
+          "passed": true,
+          "description": "Калибровка не хуже текущей production-модели"
+        }
+      ]
+    },
+    "report_path": "reports\\retrain\\20261102T200459335170_deployed.json"
+  },
+  {
+    "month": "2017-04",
+    "status": "skipped",
+    "batches": [
+      "2017-04.csv"
+    ],
+    "quarantined": [
+      "2017-04-broken-export.csv"
+    ],
+    "trigger": {
+      "fired": [],
+      "new_rows": 4133,
+      "psi": {
+        "lead_time": 0.1968,
+        "total_nights": 0.0713,
+        "total_guests": 0.0213,
+        "market_segment": 0.0624,
+        "distribution_channel": 0.0188,
+        "deposit_type": 0.0019,
+        "customer_type": 0.0075,
+        "country": 0.1786
+      },
+      "drifted_features": {},
+      "drift_share": 0.0,
+      "model_age_days": 30
+    },
+    "version": null,
+    "champion_version": "v2",
+    "challenger_metrics": null,
+    "champion_metrics": null,
+    "quality_gate": null,
+    "report_path": "reports\\retrain\\20261102T200459604410_skipped.json"
+  },
+  {
+    "month": "2017-05",
+    "status": "deployed",
+    "batches": [
+      "2017-04.csv",
+      "2017-05.csv"
+    ],
+    "quarantined": [],
+    "trigger": {
+      "fired": [
+        "new_data_volume"
+      ],
+      "new_rows": 8700,
+      "psi": {
+        "lead_time": 0.1867,
+        "total_nights": 0.0489,
+        "total_guests": 0.0067,
+        "market_segment": 0.042,
+        "distribution_channel": 0.0156,
+        "deposit_type": 0.0024,
+        "customer_type": 0.0063,
+        "country": 0.1886
+      },
+      "drifted_features": {},
+      "drift_share": 0.0,
+      "model_age_days": 61
+    },
+    "version": "v3",
+    "champion_version": "v2",
+    "challenger_metrics": {
+      "n_rows": 14431.0,
+      "roc_auc": 0.8668792046212204,
+      "pr_auc": 0.7189800751671256,
+      "brier": 0.13956015769475189,
+      "threshold": 0.42857142857142855,
+      "precision": 0.6989921002451648,
+      "recall": 0.5823876532001816,
+      "f1": 0.6353844249102389,
+      "accuracy": 0.7959254382925646,
+      "actual_cancel_rate": 0.30531494698912065,
+      "predicted_cancel_rate": 0.2715094909077126,
+      "net_benefit_eur": 69490.0,
+      "net_benefit_per_1000_bookings_eur": 4815.328113089876
+    },
+    "champion_metrics": {
+      "n_rows": 14431.0,
+      "roc_auc": 0.859715407350892,
+      "pr_auc": 0.7092909878514926,
+      "brier": 0.14456503969035314,
+      "threshold": 0.42857142857142855,
+      "precision": 0.7051173310715295,
+      "recall": 0.5660463004993191,
+      "f1": 0.6279743170086869,
+      "accuracy": 0.795232485621232,
+      "actual_cancel_rate": 0.30531494698912065,
+      "predicted_cancel_rate": 0.26319062571825214,
+      "net_benefit_eur": 68470.0,
+      "net_benefit_per_1000_bookings_eur": 4744.646940613956
+    },
+    "quality_gate": {
+      "passed": true,
+      "checks": [
+        {
+          "name": "min_test_rows",
+          "value": 14431.0,
+          "threshold": 500,
+          "passed": true,
+          "description": "Достаточный объём тестовой выборки"
+        },
+        {
+          "name": "min_roc_auc",
+          "value": 0.8668792046212204,
+          "threshold": 0.8,
+          "passed": true,
+          "description": "Качество ранжирования не ниже минимума"
+        },
+        {
+          "name": "max_roc_auc",
+          "value": 0.8668792046212204,
+          "threshold": 0.98,
+          "passed": true,
+          "description": "Нет признаков утечки таргета (слишком высокий ROC-AUC)"
+        },
+        {
+          "name": "max_brier",
+          "value": 0.13956015769475189,
+          "threshold": 0.18,
+          "passed": true,
+          "description": "Вероятности достаточно откалиброваны"
+        },
+        {
+          "name": "no_roc_auc_degradation",
+          "value": 0.8668792046212204,
+          "threshold": 0.854715407350892,
+          "passed": true,
+          "description": "ROC-AUC не хуже текущей production-модели"
+        },
+        {
+          "name": "no_brier_degradation",
+          "value": 0.13956015769475189,
+          "threshold": 0.14956503969035315,
+          "passed": true,
+          "description": "Калибровка не хуже текущей production-модели"
+        }
+      ]
+    },
+    "report_path": "reports\\retrain\\20261102T200501206049_deployed.json"
+  },
+  {
+    "month": "2017-06",
+    "status": "skipped",
+    "batches": [
+      "2017-06.csv"
+    ],
+    "quarantined": [],
+    "trigger": {
+      "fired": [],
+      "new_rows": 4241,
+      "psi": {
+        "lead_time": 0.2833,
+        "total_nights": 0.036,
+        "total_guests": 0.0223,
+        "market_segment": 0.0332,
+        "distribution_channel": 0.0088,
+        "deposit_type": 0.0028,
+        "customer_type": 0.0309,
+        "country": 0.1954
+      },
+      "drifted_features": {
+        "lead_time": 0.2833
+      },
+      "drift_share": 0.125,
+      "model_age_days": 30
+    },
+    "version": null,
+    "champion_version": "v3",
+    "challenger_metrics": null,
+    "champion_metrics": null,
+    "quality_gate": null,
+    "report_path": "reports\\retrain\\20261102T200501492738_skipped.json"
+  },
+  {
+    "month": "2017-07",
+    "status": "deployed",
+    "batches": [
+      "2017-06.csv",
+      "2017-07.csv"
+    ],
+    "quarantined": [],
+    "trigger": {
+      "fired": [
+        "new_data_volume"
+      ],
+      "new_rows": 8770,
+      "psi": {
+        "lead_time": 0.3669,
+        "total_nights": 0.0411,
+        "total_guests": 0.0727,
+        "market_segment": 0.0695,
+        "distribution_channel": 0.0166,
+        "deposit_type": 0.0005,
+        "customer_type": 0.0383,
+        "country": 0.1766
+      },
+      "drifted_features": {
+        "lead_time": 0.3669
+      },
+      "drift_share": 0.125,
+      "model_age_days": 61
+    },
+    "version": "v4",
+    "champion_version": "v3",
+    "challenger_metrics": {
+      "n_rows": 16167.0,
+      "roc_auc": 0.8525896869709301,
+      "pr_auc": 0.7231088458419896,
+      "brier": 0.15385923456591039,
+      "threshold": 0.42857142857142855,
+      "precision": 0.7140008861320337,
+      "recall": 0.5825049701789264,
+      "f1": 0.641584552602767,
+      "accuracy": 0.7772623244881549,
+      "actual_cancel_rate": 0.34224036617801695,
+      "predicted_cancel_rate": 0.2931483972806497,
+      "net_benefit_eur": 90190.0,
+      "net_benefit_per_1000_bookings_eur": 5578.647862930661
+    },
+    "champion_metrics": {
+      "n_rows": 16167.0,
+      "roc_auc": 0.8440310910368316,
+      "pr_auc": 0.7088803143385582,
+      "brier": 0.15904747414003675,
+      "threshold": 0.42857142857142855,
+      "precision": 0.7005190701873166,
+      "recall": 0.5609976504608711,
+      "f1": 0.6230429546366921,
+      "accuracy": 0.767674893301169,
+      "actual_cancel_rate": 0.34224036617801695,
+      "predicted_cancel_rate": 0.2951293818996651,
+      "net_benefit_eur": 84350.0,
+      "net_benefit_per_1000_bookings_eur": 5217.418197562937
+    },
+    "quality_gate": {
+      "passed": true,
+      "checks": [
+        {
+          "name": "min_test_rows",
+          "value": 16167.0,
+          "threshold": 500,
+          "passed": true,
+          "description": "Достаточный объём тестовой выборки"
+        },
+        {
+          "name": "min_roc_auc",
+          "value": 0.8525896869709301,
+          "threshold": 0.8,
+          "passed": true,
+          "description": "Качество ранжирования не ниже минимума"
+        },
+        {
+          "name": "max_roc_auc",
+          "value": 0.8525896869709301,
+          "threshold": 0.98,
+          "passed": true,
+          "description": "Нет признаков утечки таргета (слишком высокий ROC-AUC)"
+        },
+        {
+          "name": "max_brier",
+          "value": 0.15385923456591039,
+          "threshold": 0.18,
+          "passed": true,
+          "description": "Вероятности достаточно откалиброваны"
+        },
+        {
+          "name": "no_roc_auc_degradation",
+          "value": 0.8525896869709301,
+          "threshold": 0.8390310910368316,
+          "passed": true,
+          "description": "ROC-AUC не хуже текущей production-модели"
+        },
+        {
+          "name": "no_brier_degradation",
+          "value": 0.15385923456591039,
+          "threshold": 0.16404747414003676,
+          "passed": true,
+          "description": "Калибровка не хуже текущей production-модели"
+        }
+      ]
+    },
+    "report_path": "reports\\retrain\\20261102T200503269114_deployed.json"
+  },
+  {
+    "month": "2017-08",
+    "status": "skipped",
+    "batches": [
+      "2017-08.csv"
+    ],
+    "quarantined": [],
+    "trigger": {
+      "fired": [],
+      "new_rows": 4380,
+      "psi": {
+        "lead_time": 0.3297,
+        "total_nights": 0.0766,
+        "total_guests": 0.1726,
+        "market_segment": 0.1467,
+        "distribution_channel": 0.0665,
+        "deposit_type": 0.0199,
+        "customer_type": 0.0302,
+        "country": 0.1247
+      },
+      "drifted_features": {
+        "lead_time": 0.3297
+      },
+      "drift_share": 0.125,
+      "model_age_days": 31
+    },
+    "version": null,
+    "champion_version": "v4",
+    "challenger_metrics": null,
+    "champion_metrics": null,
+    "quality_gate": null,
+    "report_path": "reports\\retrain\\20261102T200503577441_skipped.json"
+  }
+]

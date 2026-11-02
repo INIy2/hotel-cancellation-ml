@@ -1,0 +1,88 @@
+{
+  "version": "v1",
+  "data": {
+    "train_rows": 44477,
+    "test_rows": 11120,
+    "train_period": [
+      "2015-07-01",
+      "2016-09-27"
+    ],
+    "test_period": [
+      "2016-09-27",
+      "2016-12-31"
+    ],
+    "data_end": "2016-12-31",
+    "train_cancel_rate": 0.242,
+    "test_cancel_rate": 0.2822
+  },
+  "metrics": {
+    "n_rows": 11120.0,
+    "roc_auc": 0.8661603609715232,
+    "pr_auc": 0.726003792039047,
+    "brier": 0.13943995712907437,
+    "threshold": 0.42857142857142855,
+    "precision": 0.7679616817456094,
+    "recall": 0.4598470363288719,
+    "f1": 0.5752441698226032,
+    "accuracy": 0.808363309352518,
+    "actual_cancel_rate": 0.2821942446043165,
+    "predicted_cancel_rate": 0.20288367874412955,
+    "net_benefit_eur": 44640.0,
+    "net_benefit_per_1000_bookings_eur": 4014.388489208633
+  },
+  "confidence_intervals": {
+    "roc_auc": {
+      "point": 0.8661603609715232,
+      "low": 0.859175465462182,
+      "high": 0.8725379093172884
+    },
+    "pr_auc": {
+      "point": 0.726003792039047,
+      "low": 0.7101508467375736,
+      "high": 0.7406402973823837
+    },
+    "brier": {
+      "point": 0.13943995712907437,
+      "low": 0.1349407287911209,
+      "high": 0.14381705451860125
+    },
+    "net_benefit_per_1000_bookings_eur": {
+      "point": 4014.388489208633,
+      "low": 3740.017985611511,
+      "high": 4275.269784172662
+    }
+  },
+  "quality_gate": {
+    "passed": true,
+    "checks": [
+      {
+        "name": "min_test_rows",
+        "value": 11120.0,
+        "threshold": 500,
+        "passed": true,
+        "description": "Достаточный объём тестовой выборки"
+      },
+      {
+        "name": "min_roc_auc",
+        "value": 0.8661603609715232,
+        "threshold": 0.8,
+        "passed": true,
+        "description": "Качество ранжирования не ниже минимума"
+      },
+      {
+        "name": "max_roc_auc",
+        "value": 0.8661603609715232,
+        "threshold": 0.98,
+        "passed": true,
+        "description": "Нет признаков утечки таргета (слишком высокий ROC-AUC)"
+      },
+      {
+        "name": "max_brier",
+        "value": 0.13943995712907437,
+        "threshold": 0.18,
+        "passed": true,
+        "description": "Вероятности достаточно откалиброваны"
+      }
+    ]
+  }
+}

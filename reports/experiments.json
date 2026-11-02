@@ -1,0 +1,349 @@
+{
+  "folds": [
+    {
+      "train_rows": 27798,
+      "test_rows": 8340,
+      "test_period": [
+        "2016-05-19",
+        "2016-07-27"
+      ]
+    },
+    {
+      "train_rows": 36138,
+      "test_rows": 8339,
+      "test_period": [
+        "2016-07-27",
+        "2016-09-27"
+      ]
+    },
+    {
+      "train_rows": 44477,
+      "test_rows": 11120,
+      "test_period": [
+        "2016-09-27",
+        "2016-12-31"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "step": "S0",
+      "title": "Бейзлайн: доля отмен",
+      "change": "Всем бронированиям - средняя доля отмен",
+      "hypothesis": "Точка отсчёта: модель без знаний (ROC-AUC = 0.5)",
+      "model": "dummy",
+      "n_features": 13,
+      "compared_with": "-",
+      "cv_roc_auc": 0.5,
+      "cv_roc_auc_std": 0.0,
+      "cv_brier": 0.20679540302728927,
+      "fold_roc_auc": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "delta_roc_auc": 0.0,
+      "delta_brier": 0.0,
+      "holdout_roc_auc": 0.5,
+      "holdout_pr_auc": 0.2821942446043165,
+      "holdout_brier": 0.2041734010403776,
+      "holdout_f1": 0.0,
+      "holdout_precision": 0.0,
+      "holdout_recall": 0.0,
+      "net_benefit_per_1000": 0.0,
+      "fit_seconds": 0.1,
+      "params": {},
+      "decision_basis": "среднее по 3 фолдам",
+      "decision": "бейзлайн"
+    },
+    {
+      "step": "S1",
+      "title": "Логрег на сырых числовых",
+      "change": "LogisticRegression, 13 числовых колонок как есть",
+      "hypothesis": "Простые числовые признаки (lead_time, парковка, запросы) уже несут сигнал",
+      "model": "logreg",
+      "n_features": 13,
+      "compared_with": "S0",
+      "cv_roc_auc": 0.7154607565061651,
+      "cv_roc_auc_std": 0.013037221275296678,
+      "cv_brier": 0.18139707632807642,
+      "fold_roc_auc": [
+        0.7252,
+        0.7241,
+        0.697
+      ],
+      "delta_roc_auc": 0.21546075650616514,
+      "delta_brier": -0.025398326699212853,
+      "holdout_roc_auc": 0.6970338695461857,
+      "holdout_pr_auc": 0.46779308563258204,
+      "holdout_brier": 0.1867250616730141,
+      "holdout_f1": 0.24481537683358623,
+      "holdout_precision": 0.5931372549019608,
+      "holdout_recall": 0.15423836838750796,
+      "net_benefit_per_1000": 845.3237410071943,
+      "fit_seconds": 0.2,
+      "params": {
+        "C": 0.5,
+        "max_iter": 2000
+      },
+      "decision_basis": "среднее по 3 фолдам",
+      "decision": "принято"
+    },
+    {
+      "step": "S2",
+      "title": "+ категориальные признаки",
+      "change": "One-hot: отель, сегмент, депозит, страна, агент…",
+      "hypothesis": "Канал продаж, тип депозита и страна сильно влияют на отмены",
+      "model": "logreg",
+      "n_features": 22,
+      "compared_with": "S1",
+      "cv_roc_auc": 0.833669507647511,
+      "cv_roc_auc_std": 0.004400523538540836,
+      "cv_brier": 0.14836819019672157,
+      "fold_roc_auc": [
+        0.83,
+        0.8399,
+        0.8311
+      ],
+      "delta_roc_auc": 0.11820875114134588,
+      "delta_brier": -0.03302888613135485,
+      "holdout_roc_auc": 0.8311168261156118,
+      "holdout_pr_auc": 0.6699064674673204,
+      "holdout_brier": 0.15062762343715555,
+      "holdout_f1": 0.5173886516168396,
+      "holdout_precision": 0.715008431703204,
+      "holdout_recall": 0.40535372848948376,
+      "net_benefit_per_1000": 3207.73381294964,
+      "fit_seconds": 1.1,
+      "params": {
+        "C": 0.5,
+        "max_iter": 2000
+      },
+      "decision_basis": "среднее по 3 фолдам",
+      "decision": "принято"
+    },
+    {
+      "step": "S3",
+      "title": "Градиентный бустинг",
+      "change": "HistGradientBoosting (параметры по умолчанию) вместо логрега",
+      "hypothesis": "Бустинг ловит нелинейности и взаимодействия признаков",
+      "model": "hist_gb",
+      "n_features": 22,
+      "compared_with": "S2",
+      "cv_roc_auc": 0.87801333741166,
+      "cv_roc_auc_std": 0.008381432264950738,
+      "cv_brier": 0.12840461105482218,
+      "fold_roc_auc": [
+        0.884,
+        0.8839,
+        0.8662
+      ],
+      "delta_roc_auc": 0.04434382976414897,
+      "delta_brier": -0.01996357914189939,
+      "holdout_roc_auc": 0.8661603609715232,
+      "holdout_pr_auc": 0.726003792039047,
+      "holdout_brier": 0.13943995712907437,
+      "holdout_f1": 0.5752441698226032,
+      "holdout_precision": 0.7679616817456094,
+      "holdout_recall": 0.4598470363288719,
+      "net_benefit_per_1000": 4014.388489208633,
+      "fit_seconds": 1.6,
+      "params": {
+        "learning_rate": 0.1,
+        "max_iter": 100,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20,
+        "l2_regularization": 0.0,
+        "early_stopping": "auto"
+      },
+      "decision_basis": "среднее по 3 фолдам",
+      "decision": "принято"
+    },
+    {
+      "step": "S4",
+      "title": "+ инженерные признаки",
+      "change": "total_nights, total_guests, adr_per_guest, has_agent…",
+      "hypothesis": "Агрегаты описывают поездку лучше сырых колонок",
+      "model": "hist_gb",
+      "n_features": 29,
+      "compared_with": "S3",
+      "cv_roc_auc": 0.8796218808919897,
+      "cv_roc_auc_std": 0.010214029537588772,
+      "cv_brier": 0.12739239731340216,
+      "fold_roc_auc": [
+        0.8884,
+        0.8852,
+        0.8653
+      ],
+      "delta_roc_auc": 0.0016085434803296828,
+      "delta_brier": -0.0010122137414200205,
+      "holdout_roc_auc": 0.86529227089824,
+      "holdout_pr_auc": 0.7273487045422665,
+      "holdout_brier": 0.13914603435676345,
+      "holdout_f1": 0.5709728867623605,
+      "holdout_precision": 0.7625133120340788,
+      "holdout_recall": 0.45634161886551944,
+      "net_benefit_per_1000": 3947.8417266187053,
+      "fit_seconds": 1.6,
+      "params": {
+        "learning_rate": 0.1,
+        "max_iter": 100,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20,
+        "l2_regularization": 0.0,
+        "early_stopping": "auto"
+      },
+      "decision_basis": "среднее по 3 фолдам",
+      "decision": "отклонено"
+    },
+    {
+      "step": "S5",
+      "title": "+ сезонность (месяц, неделя)",
+      "change": "Добавлены arrival_month и arrival_week_number",
+      "hypothesis": "Сезон влияет на отмены",
+      "model": "hist_gb",
+      "n_features": 24,
+      "compared_with": "S3",
+      "cv_roc_auc": 0.835469633857531,
+      "cv_roc_auc_std": 0.009674205430646107,
+      "cv_brier": 0.1733904409161734,
+      "fold_roc_auc": [
+        0.8483,
+        0.825,
+        0.8331
+      ],
+      "delta_roc_auc": -0.04254370355412895,
+      "delta_brier": 0.04498582986135122,
+      "holdout_roc_auc": 0.8330626278470088,
+      "holdout_pr_auc": 0.6603368459509901,
+      "holdout_brier": 0.18393368065408022,
+      "holdout_f1": 0.3723869713174526,
+      "holdout_precision": 0.7848360655737705,
+      "holdout_recall": 0.24410452517527087,
+      "net_benefit_per_1000": 2188.848920863309,
+      "fit_seconds": 1.6,
+      "params": {
+        "learning_rate": 0.1,
+        "max_iter": 100,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20,
+        "l2_regularization": 0.0,
+        "early_stopping": "auto"
+      },
+      "decision_basis": "среднее по 3 фолдам",
+      "decision": "отклонено"
+    },
+    {
+      "step": "S6",
+      "title": "+ booking_changes, assigned_room_type",
+      "change": "Признаки, известные только к заезду",
+      "hypothesis": "Проверка: что будет, если использовать данные \"из будущего\"",
+      "model": "hist_gb",
+      "n_features": 25,
+      "compared_with": "S3",
+      "cv_roc_auc": 0.890445202375699,
+      "cv_roc_auc_std": 0.008989333277691695,
+      "cv_brier": 0.12197545259973135,
+      "fold_roc_auc": [
+        0.898,
+        0.8956,
+        0.8778
+      ],
+      "delta_roc_auc": 0.01243186496403903,
+      "delta_brier": -0.00642915845509083,
+      "holdout_roc_auc": 0.8778071246665737,
+      "holdout_pr_auc": 0.7457700728003301,
+      "holdout_brier": 0.1342823577821862,
+      "holdout_f1": 0.5893069306930693,
+      "holdout_precision": 0.7782426778242678,
+      "holdout_recall": 0.47418738049713194,
+      "net_benefit_per_1000": 4208.633093525179,
+      "fit_seconds": 1.7,
+      "params": {
+        "learning_rate": 0.1,
+        "max_iter": 100,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20,
+        "l2_regularization": 0.0,
+        "early_stopping": "auto"
+      },
+      "decision_basis": "среднее по 3 фолдам",
+      "decision": "отклонено (утечка)"
+    },
+    {
+      "step": "S7",
+      "title": "Регуляризация гиперпараметров",
+      "change": "max_leaf_nodes 31->15, min_samples_leaf 20->100, l2 0->5, learning_rate 0.1->0.05",
+      "hypothesis": "Более простые деревья лучше переносятся на будущий период",
+      "model": "hist_gb",
+      "n_features": 22,
+      "compared_with": "S3",
+      "cv_roc_auc": 0.8788173097892341,
+      "cv_roc_auc_std": 0.008735007703737053,
+      "cv_brier": 0.12844316036238282,
+      "fold_roc_auc": [
+        0.8859,
+        0.884,
+        0.8665
+      ],
+      "delta_roc_auc": 0.0008039723775741248,
+      "delta_brier": 3.8549307560642454e-05,
+      "holdout_roc_auc": 0.8665156457031509,
+      "holdout_pr_auc": 0.7260155637936574,
+      "holdout_brier": 0.13948847099872994,
+      "holdout_f1": 0.5706879361914258,
+      "holdout_precision": 0.7623867874267448,
+      "holdout_recall": 0.4560229445506692,
+      "net_benefit_per_1000": 3944.244604316547,
+      "fit_seconds": 2.5,
+      "params": {
+        "learning_rate": 0.05,
+        "max_iter": 300,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 100,
+        "l2_regularization": 5.0,
+        "early_stopping": true
+      },
+      "decision_basis": "среднее по 3 фолдам",
+      "decision": "отклонено"
+    },
+    {
+      "step": "S8",
+      "title": "Подбор гиперпараметров (Optuna)",
+      "change": "TPE-поиск, 40 попыток; цель - ROC-AUC на фолдах 1-2",
+      "hypothesis": "Автоподбор найдёт параметры лучше значений по умолчанию",
+      "model": "hist_gb",
+      "n_features": 22,
+      "compared_with": "S3",
+      "cv_roc_auc": 0.8811589824051524,
+      "cv_roc_auc_std": 0.011088149912185503,
+      "cv_brier": 0.1265520968124448,
+      "fold_roc_auc": [
+        0.8913,
+        0.8865,
+        0.8657
+      ],
+      "delta_roc_auc": 0.003145644993492458,
+      "delta_brier": -0.0018525142423773677,
+      "holdout_roc_auc": 0.8657268848535719,
+      "holdout_pr_auc": 0.7266298958693225,
+      "holdout_brier": 0.1389379418942436,
+      "holdout_f1": 0.5669895076674738,
+      "holdout_precision": 0.7728272827282728,
+      "holdout_recall": 0.44773741236456344,
+      "net_benefit_per_1000": 3939.748201438849,
+      "fit_seconds": 2.4,
+      "params": {
+        "learning_rate": 0.03431918549984198,
+        "max_iter": 150,
+        "max_leaf_nodes": 37,
+        "min_samples_leaf": 48,
+        "l2_regularization": 0.10288794335939705,
+        "max_features": 0.5560562751462709,
+        "early_stopping": true
+      },
+      "decision_basis": "holdout (фолд 3)",
+      "decision": "отклонено"
+    }
+  ]
+}
