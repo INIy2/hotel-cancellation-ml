@@ -1,0 +1,48 @@
+# Проверки, которые автоматически запускаются перед каждым `git commit`.
+# Установка хуков: poetry run pre-commit install
+# Ручной прогон по всем файлам: poetry run pre-commit run --all-files
+default_language_version:
+  python: python3
+
+repos:
+  # Базовая гигиена репозитория
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: \.ipynb$   # nbconvert на Windows пишет CRLF; нормализует .gitattributes
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files       # не даём закоммитить датасет или модель
+        args: [--maxkb=1024]
+      - id: detect-private-key
+      - id: debug-statements               # забытые breakpoint()/pdb
+
+  # Линтер + форматтер (заменяет flake8, isort, black, pyupgrade, bandit)
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+      - id: ruff-format
+
+  # Статическая проверка типов
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.20.2
+    hooks:
+      - id: mypy
+        files: ^src/
+        args: [--config-file=pyproject.toml]
+        additional_dependencies: [types-PyYAML]
+
+  # pyproject.toml и poetry.lock согласованы
+  - repo: https://github.com/python-poetry/poetry
+    rev: 2.5.1
+    hooks:
+      - id: poetry-check
+        args: [--lock]

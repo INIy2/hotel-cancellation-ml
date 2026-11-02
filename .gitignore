@@ -1,0 +1,40 @@
+# --- Виртуальное окружение (создаётся Poetry внутри проекта, см. poetry.toml) ---
+.venv/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# --- Кэши инструментов ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+.ipynb_checkpoints/
+
+# --- Данные: воспроизводятся командами `download` и `prepare` ---
+data/**
+!data/**/
+!data/**/.gitkeep
+
+# --- Модели: воспроизводятся командой `train` / `simulate` ---
+models/**
+!models/.gitkeep
+
+# --- Отчёты: тяжёлые/временные артефакты не храним ---
+reports/retrain/
+reports/predictions*.csv
+
+# --- IDE / ОС ---
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# --- Личные заметки (не для репозитория) ---
+docs/

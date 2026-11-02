@@ -1,0 +1,70 @@
+# Единая конфигурация проекта. Все пути - относительно корня репозитория.
+seed: 42
+
+paths:
+  raw_data: data/raw/hotel_bookings.csv
+  history: data/processed/history.csv    # размеченные данные, на которых обучается модель
+  stream: data/stream                    # "будущие" помесячные партии (симуляция поступления данных)
+  incoming: data/incoming                # поступившие, но ещё не использованные для обучения партии
+  quarantine: data/quarantine            # партии, не прошедшие валидацию
+  registry: models/registry              # реестр версий моделей
+  reports: reports
+
+data:
+  source_url: https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-02-11/hotels.csv
+  history_end: "2016-12-31"   # заезды после этой даты считаются "будущими" и приходят помесячно
+  test_share: 0.2             # доля самых свежих (по дате заезда) записей для оценки - time-based split
+
+model:
+  type: hist_gb               # hist_gb | random_forest | logreg
+  params:
+    hist_gb:                  # параметры по умолчанию sklearn: регуляризация не дала прироста (шаг S7)
+      learning_rate: 0.1
+      max_iter: 100
+      max_leaf_nodes: 31
+      min_samples_leaf: 20
+      l2_regularization: 0.0
+      early_stopping: auto
+    random_forest:            # кандидат для сравнения в `hotel-ml compare`
+      n_estimators: 300
+      min_samples_leaf: 5
+      max_features: sqrt
+    logreg:
+      C: 0.5
+      max_iter: 2000
+
+# Автоматический подбор гиперпараметров (шаг S8 в `hotel-ml experiments`).
+tuning:
+  n_trials: 40
+  timeout_seconds: 600
+
+# Экономика решения: что даёт раннее выявление отмены и сколько стоит ложная тревога.
+business:
+  benefit_per_true_positive: 40.0   # €: номер удаётся перепродать / бронь удержать благодаря работе с гостем
+  cost_per_false_positive: 30.0     # €: лишний контакт, скидка/запрос предоплаты лояльному гостю
+  high_risk_threshold: 0.75         # выше - запрос предоплаты; между порогом решения и этим - напоминание
+
+# Условия, при которых новая версия модели допускается в эксплуатацию.
+quality_gate:
+  min_roc_auc: 0.80          # абсолютный минимум качества ранжирования
+  max_roc_auc: 0.98          # подозрительно высоко -> вероятна утечка таргета
+  max_brier: 0.18            # калибровка важна: сумма вероятностей = план овербукинга
+  max_roc_auc_drop: 0.005    # challenger не хуже champion больше чем на 0.5 п.п.
+  max_brier_increase: 0.005
+  min_test_rows: 500
+
+# Триггеры автоматического переобучения.
+retrain:
+  min_new_rows: 8000         # накопилось достаточно новых размеченных бронирований
+  psi_threshold: 0.2         # признак "дрейфует", если PSI > 0.2
+  drift_share_threshold: 0.3 # дрейф датасета: дрейфует ≥ 30% контролируемых признаков
+  max_model_age_days: 120    # модель обучена на данных старше N дней
+  drift_features:            # adr (цена) не контролируется: сильная сезонность даёт ложные срабатывания
+    - lead_time
+    - total_nights
+    - total_guests
+    - market_segment
+    - distribution_channel
+    - deposit_type
+    - customer_type
+    - country
