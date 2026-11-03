@@ -159,6 +159,15 @@ def cmd_status(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(cfg: Config, args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from hotel_cancellation.api import create_app
+
+    uvicorn.run(create_app(cfg), host=args.host, port=args.port)
+    return 0
+
+
 def _first_stream_batch(cfg: Config) -> Path:
     files = sorted(cfg.paths.stream.glob("*.csv"))
     if not files:
@@ -215,6 +224,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="После какой партии подмешать дефектную (0 - нет)",
     )
     p.set_defaults(func=cmd_simulate)
+
+    p = sub.add_parser("serve", help="HTTP-сервис прогноза (FastAPI)")
+    p.add_argument("--host", default="127.0.0.1", help="В Docker нужен 0.0.0.0")
+    p.add_argument("--port", type=int, default=8000)
+    p.set_defaults(func=cmd_serve)
 
     sub.add_parser("status", help="Версии моделей в реестре").set_defaults(func=cmd_status)
     sub.add_parser("pipeline", help="Весь сценарий от загрузки данных до отчёта").set_defaults(

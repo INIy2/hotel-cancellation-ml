@@ -14,6 +14,8 @@ dependencies = [
     "openpyxl (>=3.1.5,<4.0.0)",
     "optuna (>=4.0,<5.0)",
     "matplotlib (>=3.9,<4.0)",
+    "fastapi (>=0.115,<1.0)",
+    "uvicorn (>=0.32,<1.0)",
 ]
 
 [project.scripts]
@@ -30,6 +32,7 @@ mypy = "^1.13"
 types-pyyaml = "^6.0"
 pre-commit = "^4.0"
 poethepoet = "^0.31"
+httpx = "^0.28"
 
 [tool.poetry.group.eda.dependencies]
 nbconvert = "^7.16"
@@ -100,6 +103,7 @@ drift     = { cmd = "python -m hotel_cancellation drift", help = "Отчёт о 
 retrain   = { cmd = "python -m hotel_cancellation retrain", help = "Один цикл автоматического переобучения" }
 simulate  = { cmd = "python -m hotel_cancellation simulate", help = "Симуляция ежемесячного переобучения на потоке 2017 г." }
 eda       = { cmd = "jupyter nbconvert --to notebook --execute --inplace notebooks/01_eda.ipynb", help = "Выполнить EDA-ноутбук и обновить графики" }
+serve     = { cmd = "python -m hotel_cancellation serve", help = "HTTP-сервис прогноза, Swagger: http://127.0.0.1:8000/docs" }
 status    = { cmd = "python -m hotel_cancellation status", help = "Версии моделей в реестре" }
 report    = { cmd = "python -m hotel_cancellation report", help = "Excel-отчёт: история модели" }
 pipeline  = { sequence = ["download", "prepare", "eda", "experiments", "compare", "train", "predict", "simulate", "status", "report"], help = "Весь ML-пайплайн одной командой" }
