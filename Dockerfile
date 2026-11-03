@@ -57,5 +57,8 @@ USER app
 # Данные, реестр моделей и отчёты - снаружи контейнера (см. docker-compose.yml).
 VOLUME ["/app/data", "/app/models", "/app/reports"]
 
+# Порт HTTP-сервиса (команда serve)
+EXPOSE 8000
+
 ENTRYPOINT ["hotel-ml"]
 CMD ["--help"]

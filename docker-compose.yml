@@ -4,6 +4,7 @@
 #   docker compose run --rm predict      # скоринг новой партии production-моделью
 #   docker compose run --rm retrain      # один цикл автоматического переобучения
 #   docker compose run --rm status       # версии моделей в реестре
+#   docker compose up api                # HTTP-сервис, Swagger: http://localhost:8000/docs
 
 x-app: &app
   build: .
@@ -29,3 +30,9 @@ services:
   status:
     <<: *app
     command: ["status"]
+
+  api:
+    <<: *app
+    command: ["serve", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
