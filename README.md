@@ -132,7 +132,15 @@ poetry run pre-commit install     # проверки перед каждым к�
 poetry run poe pipeline           # весь пайплайн (несколько минут)
 ```
 
-`poe pipeline` по очереди выполняет `download`, `prepare`, `eda`, `experiments`, `compare`, `train`, `predict`, `simulate`, `status` и `report`. Каждую задачу можно запустить отдельно, список: `poetry run poe --help`. На Windows, если команда `poetry` не находится, используйте `python -m poetry`.
+`poe pipeline` по очереди выполняет `download`, `prepare`, `eda`, `experiments`, `compare`, `train`, `predict`, `simulate`, `status` и `report`. Каждую задачу можно запустить отдельно, список: `poetry run poe --help`.
+
+HTTP-сервис прогноза (нужна обученная модель, то есть `poe train` или весь пайплайн):
+
+```bash
+poetry run poe serve              # http://127.0.0.1:8000/docs - Swagger
+```
+
+Эндпоинты: `POST /predict` (одна бронь), `POST /predict/batch` (до 1000 броней), `GET /health`, `GET /model/info`. Код: [`api.py`](src/hotel_cancellation/api.py). На Windows, если команда `poetry` не находится, используйте `python -m poetry`.
 
 Без Python и Poetry, через Docker:
 
@@ -142,6 +150,7 @@ docker compose run --rm pipeline   # весь пайплайн
 docker compose run --rm predict    # прогноз для новых броней
 docker compose run --rm retrain    # один цикл переобучения
 docker compose run --rm status     # версии моделей
+docker compose up api              # HTTP-сервис на порту 8000
 ```
 
 ## 10. Структура проекта
