@@ -95,6 +95,19 @@ TPE-сэмплер, поиск по `learning_rate`, `max_iter`, `max_leaf_nodes
 
 ![История Optuna](figures/optuna_history.png)
 
+### Какой гиперпараметр важнее
+
+Доля разброса ROC-AUC между попытками Optuna, которую объясняет каждый гиперпараметр (fANOVA, в сумме 1). Файл: [`optuna_param_importance.json`](optuna_param_importance.json).
+
+| Гиперпараметр | Важность |
+|---|---|
+| `learning_rate` | 0.805 |
+| `max_leaf_nodes` | 0.079 |
+| `min_samples_leaf` | 0.040 |
+| `max_features` | 0.036 |
+| `max_iter` | 0.030 |
+| `l2_regularization` | 0.011 |
+
 ## Временная кросс-валидация
 
 Expanding window: модель всегда обучается на прошлом и проверяется на следующем периоде.

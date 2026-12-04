@@ -114,7 +114,7 @@
       "holdout_precision": 0.715008431703204,
       "holdout_recall": 0.40535372848948376,
       "net_benefit_per_1000": 3207.73381294964,
-      "fit_seconds": 1.1,
+      "fit_seconds": 1.2,
       "params": {
         "C": 0.5,
         "max_iter": 2000
@@ -258,7 +258,7 @@
       "holdout_precision": 0.7782426778242678,
       "holdout_recall": 0.47418738049713194,
       "net_benefit_per_1000": 4208.633093525179,
-      "fit_seconds": 1.7,
+      "fit_seconds": 2.0,
       "params": {
         "learning_rate": 0.1,
         "max_iter": 100,
@@ -295,7 +295,7 @@
       "holdout_precision": 0.7623867874267448,
       "holdout_recall": 0.4560229445506692,
       "net_benefit_per_1000": 3944.244604316547,
-      "fit_seconds": 2.5,
+      "fit_seconds": 2.4,
       "params": {
         "learning_rate": 0.05,
         "max_iter": 300,

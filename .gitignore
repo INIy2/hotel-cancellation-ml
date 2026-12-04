@@ -31,8 +31,10 @@ reports/retrain/
 reports/predictions*.csv
 /reports/hotel-defense.pptx
 /reports/hotel-defense-v[0-9]*.pptx
+/reports/hotel-defense-final.pptx
 /reports/hotel-demo-cropped.mp4
 /reports/~$*.pptx
+/reports/project-guide.html
 
 # --- Локальное хранилище MLflow ---
 /mlflow.db*
@@ -47,3 +49,4 @@ Thumbs.db
 
 # --- Личные заметки (не для репозитория) ---
 docs/
+/model_card.md
