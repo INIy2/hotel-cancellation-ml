@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date
@@ -20,6 +21,7 @@ from sklearn.pipeline import Pipeline
 from hotel_cancellation import __version__
 from hotel_cancellation.config import Config, load_config
 from hotel_cancellation.data import add_arrival_date
+from hotel_cancellation.monitoring import Monitoring
 from hotel_cancellation.predict import score_bookings
 from hotel_cancellation.registry import ModelRegistry
 from hotel_cancellation.schema import MODEL_FEATURES, MONTHS
@@ -248,16 +250,20 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             sklearn_version=meta["sklearn_version"],
         )
 
+    monitoring = Monitoring(app, os.getenv("HOTEL_ML_DATABASE_URL"))
+
     @app.post("/predict", response_model=Prediction, responses=NO_MODEL, tags=["model"])
-    def predict(booking: Booking, holder: ModelDep) -> Prediction:
+    def predict(request: Request, booking: Booking, holder: ModelDep) -> Prediction:
         """Прогноз для одной брони."""
-        return _predict([booking], holder)[0]
+        predictions = _predict([booking], holder)
+        monitoring.record(request, predictions)
+        return predictions[0]
 
     @app.post("/predict/batch", response_model=BatchResponse, responses=NO_MODEL, tags=["model"])
-    def predict_batch(request: BatchRequest, holder: ModelDep) -> BatchResponse:
+    def predict_batch(request: Request, batch: BatchRequest, holder: ModelDep) -> BatchResponse:
         """Прогноз для списка броней (до 1000 за запрос), порядок ответов совпадает с запросом."""
-        return BatchResponse(
-            model_version=holder.version, predictions=_predict(request.bookings, holder)
-        )
+        predictions = _predict(batch.bookings, holder)
+        monitoring.record(request, predictions)
+        return BatchResponse(model_version=holder.version, predictions=predictions)
 
     return app

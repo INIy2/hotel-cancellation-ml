@@ -19,6 +19,7 @@ from hotel_cancellation.model import SUPPORTED_MODELS, build_pipeline
 from hotel_cancellation.quality_gate import evaluate_gate
 from hotel_cancellation.registry import STATUS_REJECTED, ModelRegistry
 from hotel_cancellation.schema import ARRIVAL_DATE, REQUIRED_INPUT_COLUMNS, TARGET
+from hotel_cancellation.tracking import EXPERIMENT_MODELS, log_metrics, start_run
 from hotel_cancellation.validation import validate_bookings
 
 logger = logging.getLogger(__name__)
@@ -127,6 +128,27 @@ def _fmt_ci(ci: dict[str, float], digits: int) -> str:
     return f"{ci['point']:.{digits}f} [{ci['low']:.{digits}f}; {ci['high']:.{digits}f}]"
 
 
+def _track_comparison(
+    results: dict[str, dict[str, float]],
+    intervals: dict[str, Any],
+    train_df: pd.DataFrame,
+    test_df: pd.DataFrame,
+    cfg: Config,
+) -> None:
+    """Каждый кандидат - отдельный run MLflow; итоговая модель помечена тегом role=champion."""
+    split = describe_split(train_df, test_df)
+    for name, metrics in results.items():
+        role = "champion" if name == cfg.model.type else "challenger"
+        params = {"model": name, "hyperparams": cfg.model.params.get(name, {}), "split": split}
+        with start_run(EXPERIMENT_MODELS, f"{role}-{name}", params=params, tags={"role": role}):
+            log_metrics(metrics)
+            for metric, ci in intervals["models"][name].items():
+                log_metrics({f"{metric}_ci_low": ci["low"], f"{metric}_ci_high": ci["high"]})
+            diff = intervals.get("differences", {}).get(f"{cfg.model.type} - {name}")
+            if diff:
+                log_metrics({f"champion_minus_this.{k}": v["point"] for k, v in diff.items()})
+
+
 def run_compare(cfg: Config) -> dict[str, dict[str, float]]:
     """Сравнивает модели-кандидаты на одном и том же time-based split.
 
@@ -146,6 +168,7 @@ def run_compare(cfg: Config) -> dict[str, dict[str, float]]:
 
     logger.info("Считаю bootstrap-интервалы (%d повторов)", 1000)
     intervals = bootstrap_intervals(y_test, probas, cfg.business, seed=cfg.seed)
+    _track_comparison(results, intervals, train_df, test_df, cfg)
     write_json(
         {
             "split": describe_split(train_df, test_df),

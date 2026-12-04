@@ -66,6 +66,14 @@ def test_predict_single(client: TestClient) -> None:
     assert body["recommended_action"] == expected[body["risk_segment"]]
 
 
+def test_metrics_observe_successful_prediction(client: TestClient) -> None:
+    assert client.post("/predict", json=booking()).status_code == 200
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert 'hotel_http_requests_total{route="/predict",status="200"}' in response.text
+    assert 'hotel_http_request_duration_seconds_count{route="/predict"}' in response.text
+
+
 def test_risk_segment_matches_thresholds(client: TestClient) -> None:
     info = client.get("/model/info").json()
     variants = [

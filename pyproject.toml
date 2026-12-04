@@ -16,6 +16,8 @@ dependencies = [
     "matplotlib (>=3.9,<4.0)",
     "fastapi (>=0.115,<1.0)",
     "uvicorn (>=0.32,<1.0)",
+    "psycopg[binary] (>=3.2,<4.0)",
+    "prometheus-client (>=0.24,<0.25)",
 ]
 
 [project.scripts]
@@ -38,6 +40,9 @@ httpx = "^0.28"
 nbconvert = "^7.16"
 ipykernel = "^6.29"
 nbformat = "^5.10"
+
+[tool.poetry.group.tracking.dependencies]
+mlflow = "^3.18"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]

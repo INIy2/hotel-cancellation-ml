@@ -31,6 +31,14 @@ from hotel_cancellation.schema import (
     NUMERIC_FEATURES,
     TARGET,
 )
+from hotel_cancellation.tracking import (
+    EXPERIMENT_STEPS,
+    log_artifact,
+    log_disabled_reason,
+    log_metrics,
+    set_tags,
+    start_run,
+)
 from hotel_cancellation.train import write_json
 
 logger = logging.getLogger(__name__)
@@ -163,9 +171,19 @@ def suggest_hist_gb_params(trial: optuna.trial.BaseTrial) -> dict[str, Any]:
     }
 
 
+def param_importances(study: optuna.Study) -> dict[str, float]:
+    """Вклад каждого гиперпараметра в разброс ROC-AUC между попытками (fANOVA, сумма = 1)."""
+    try:
+        importances = optuna.importance.get_param_importances(study, normalize=True)
+    except (RuntimeError, ValueError) as exc:  # мало попыток или у всех одинаковый результат
+        logger.warning("Важность гиперпараметров не посчитана: %s", exc)
+        return {}
+    return {name: round(float(value), 4) for name, value in importances.items()}
+
+
 def tune_step(
     step: Step, frame: pd.DataFrame, target: pd.Series, cfg: Config
-) -> tuple[dict[str, Any], pd.DataFrame]:
+) -> tuple[dict[str, Any], pd.DataFrame, dict[str, float]]:
     """Optuna (TPE) на фолдах 1-2; фолд 3 остаётся нетронутым для честной оценки."""
     tuning_folds = time_folds(len(frame))[:-1]
 
@@ -199,7 +217,16 @@ def tune_step(
     logger.info(
         "Optuna: %d попыток, лучший ROC-AUC (фолды 1-2) = %.4f", len(study.trials), study.best_value
     )
-    return best_params, trials
+    return best_params, trials, param_importances(study)
+
+
+def _log_trials(trials: pd.DataFrame) -> None:
+    """Каждая попытка Optuna - вложенный run внутри run шага S8."""
+    param_columns = [c for c in trials.columns if c.startswith("params_")]
+    for _, row in trials.iterrows():
+        params = {c.removeprefix("params_"): row[c] for c in param_columns}
+        with start_run(EXPERIMENT_STEPS, f"S8 trial {row['number']}", params=params, nested=True):
+            log_metrics({"cv12_roc_auc": row["value"], "fit_seconds": row["duration"]})
 
 
 def time_folds(n_rows: int) -> list[tuple[int, int]]:
@@ -243,56 +270,16 @@ def run_experiments(cfg: Config) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     best: dict[str, float] | None = None
     best_code = "-"
+    importances: dict[str, float] = {}
+    log_disabled_reason()
     for step in define_steps(cfg):
-        if step.tune:
-            tuned_params, trials = tune_step(step, frame, target, cfg)
-            step = replace(step, params=tuned_params)
-            cfg.paths.reports.mkdir(parents=True, exist_ok=True)
-            trials.to_csv(cfg.paths.reports / "optuna_trials.csv", index=False, lineterminator="\n")
-            write_json(tuned_params, cfg.paths.reports / "best_params.json")
-        folds, seconds = _evaluate_step(step, frame, target, cfg)
-        holdout = folds[-1]  # последний фолд = тот же отложенный период, что в `train`
-        auc = np.array([m["roc_auc"] for m in folds])
-        brier = np.array([m["brier"] for m in folds])
-        metrics = {
-            "cv_roc_auc": float(auc.mean()),
-            "cv_brier": float(brier.mean()),
-            "holdout_roc_auc": holdout["roc_auc"],
-            "holdout_brier": holdout["brier"],
-        }
-        decision = _decide(step, metrics, best)
-
-        rows.append(
-            {
-                "step": step.code,
-                "title": step.title,
-                "change": step.change,
-                "hypothesis": step.hypothesis,
-                "model": step.model,
-                "n_features": len(step.categorical) + len(step.numeric),
-                "compared_with": best_code,
-                "cv_roc_auc": metrics["cv_roc_auc"],
-                "cv_roc_auc_std": float(auc.std()),
-                "cv_brier": metrics["cv_brier"],
-                "fold_roc_auc": [round(float(v), 4) for v in auc],
-                "delta_roc_auc": metrics["cv_roc_auc"] - best["cv_roc_auc"] if best else 0.0,
-                "delta_brier": metrics["cv_brier"] - best["cv_brier"] if best else 0.0,
-                "holdout_roc_auc": holdout["roc_auc"],
-                "holdout_pr_auc": holdout["pr_auc"],
-                "holdout_brier": holdout["brier"],
-                "holdout_f1": holdout["f1"],
-                "holdout_precision": holdout["precision"],
-                "holdout_recall": holdout["recall"],
-                "net_benefit_per_1000": holdout["net_benefit_per_1000_bookings_eur"],
-                "fit_seconds": round(seconds, 1),
-                "params": step.params,
-                "decision_basis": "holdout (фолд 3)" if step.tune else "среднее по 3 фолдам",
-                "decision": decision,
-            }
-        )
-        logger.info("%s %-38s CV ROC-AUC=%.4f±%.4f Brier=%.4f -> %s", step.code, step.title,
-                    auc.mean(), auc.std(), brier.mean(), decision)  # fmt: skip
-        if decision in (DECISION_BASELINE, DECISION_ACCEPTED):
+        run_params = {"model": step.model, "categorical": step.categorical,
+                      "numeric": step.numeric, "hyperparams": step.params}  # fmt: skip
+        with start_run(EXPERIMENT_STEPS, f"{step.code} {step.title}", params=run_params):
+            row, metrics, step_importances = _run_step(step, frame, target, cfg, best, best_code)
+        rows.append(row)
+        importances = step_importances or importances
+        if row["decision"] in (DECISION_BASELINE, DECISION_ACCEPTED):
             best, best_code = metrics, step.code
 
     folds_info = []
@@ -306,8 +293,92 @@ def run_experiments(cfg: Config) -> list[dict[str, Any]]:
             }
         )
     write_json({"folds": folds_info, "steps": rows}, cfg.paths.reports / "experiments.json")
-    _write_markdown(rows, folds_info, cfg)
+    _write_markdown(rows, folds_info, importances, cfg)
     return rows
+
+
+TRACKED_METRICS = (
+    "cv_roc_auc",
+    "cv_roc_auc_std",
+    "cv_brier",
+    "delta_roc_auc",
+    "holdout_roc_auc",
+    "holdout_pr_auc",
+    "holdout_brier",
+    "holdout_f1",
+    "holdout_precision",
+    "holdout_recall",
+    "net_benefit_per_1000",
+    "fit_seconds",
+)
+
+
+def _run_step(
+    step: Step,
+    frame: pd.DataFrame,
+    target: pd.Series,
+    cfg: Config,
+    best: dict[str, float] | None,
+    best_code: str,
+) -> tuple[dict[str, Any], dict[str, float], dict[str, float]]:
+    """Один шаг: оценка на временных фолдах, решение и запись в активный run MLflow."""
+    importances: dict[str, float] = {}
+    if step.tune:
+        tuned_params, trials, importances = tune_step(step, frame, target, cfg)
+        step = replace(step, params=tuned_params)
+        cfg.paths.reports.mkdir(parents=True, exist_ok=True)
+        trials_path = cfg.paths.reports / "optuna_trials.csv"
+        trials.to_csv(trials_path, index=False, lineterminator="\n")
+        write_json(tuned_params, cfg.paths.reports / "best_params.json")
+        write_json(importances, cfg.paths.reports / "optuna_param_importance.json")
+        _log_trials(trials)
+        log_artifact(trials_path)
+        log_metrics({f"importance.{name}": value for name, value in importances.items()})
+    folds, seconds = _evaluate_step(step, frame, target, cfg)
+    holdout = folds[-1]  # последний фолд = тот же отложенный период, что в `train`
+    auc = np.array([m["roc_auc"] for m in folds])
+    brier = np.array([m["brier"] for m in folds])
+    metrics = {
+        "cv_roc_auc": float(auc.mean()),
+        "cv_brier": float(brier.mean()),
+        "holdout_roc_auc": holdout["roc_auc"],
+        "holdout_brier": holdout["brier"],
+    }
+    decision = _decide(step, metrics, best)
+
+    row: dict[str, Any] = {
+        "step": step.code,
+        "title": step.title,
+        "change": step.change,
+        "hypothesis": step.hypothesis,
+        "model": step.model,
+        "n_features": len(step.categorical) + len(step.numeric),
+        "compared_with": best_code,
+        "cv_roc_auc": metrics["cv_roc_auc"],
+        "cv_roc_auc_std": float(auc.std()),
+        "cv_brier": metrics["cv_brier"],
+        "fold_roc_auc": [round(float(v), 4) for v in auc],
+        "delta_roc_auc": metrics["cv_roc_auc"] - best["cv_roc_auc"] if best else 0.0,
+        "delta_brier": metrics["cv_brier"] - best["cv_brier"] if best else 0.0,
+        "holdout_roc_auc": holdout["roc_auc"],
+        "holdout_pr_auc": holdout["pr_auc"],
+        "holdout_brier": holdout["brier"],
+        "holdout_f1": holdout["f1"],
+        "holdout_precision": holdout["precision"],
+        "holdout_recall": holdout["recall"],
+        "net_benefit_per_1000": holdout["net_benefit_per_1000_bookings_eur"],
+        "fit_seconds": round(seconds, 1),
+        "params": step.params,
+        "decision_basis": "holdout (фолд 3)" if step.tune else "среднее по 3 фолдам",
+        "decision": decision,
+    }
+    set_tags({"decision": decision, "compared_with": best_code, "change": step.change})
+    log_metrics({key: row[key] for key in TRACKED_METRICS})
+    for fold, value in enumerate(auc, start=1):
+        log_metrics({"fold_roc_auc": value}, step=fold)
+    logger.info("%s %-38s CV ROC-AUC=%.4f±%.4f Brier=%.4f -> %s", step.code, step.title,
+                auc.mean(), auc.std(), brier.mean(), decision)  # fmt: skip
+    return row, metrics, importances
 
 
 LESSONS: dict[str, str] = {
@@ -330,7 +401,12 @@ LESSONS: dict[str, str] = {
 }
 
 
-def _write_markdown(rows: list[dict[str, Any]], folds: list[dict[str, Any]], cfg: Config) -> None:
+def _write_markdown(
+    rows: list[dict[str, Any]],
+    folds: list[dict[str, Any]],
+    importances: dict[str, float],
+    cfg: Config,
+) -> None:
     fold_lines = [
         f"| {i} | {f['train_rows']} | {f['test_rows']} | {' … '.join(f['test_period'])} |"
         for i, f in enumerate(folds, start=1)
@@ -400,6 +476,19 @@ def _write_markdown(rows: list[dict[str, Any]], folds: list[dict[str, Any]], cfg
             f"Лучшие найденные параметры: {params}.",
             "",
             "![История Optuna](figures/optuna_history.png)",
+            "",
+        ]
+    if importances:
+        lines += [
+            "### Какой гиперпараметр важнее",
+            "",
+            "Доля разброса ROC-AUC между попытками Optuna, которую объясняет каждый "
+            "гиперпараметр (fANOVA, в сумме 1). Файл: "
+            "[`optuna_param_importance.json`](optuna_param_importance.json).",
+            "",
+            "| Гиперпараметр | Важность |",
+            "|---|---|",
+            *[f"| `{name}` | {value:.3f} |" for name, value in importances.items()],
             "",
         ]
     lines += [

@@ -29,6 +29,15 @@ models/**
 # --- Отчёты: тяжёлые/временные артефакты не храним ---
 reports/retrain/
 reports/predictions*.csv
+/reports/hotel-defense.pptx
+/reports/hotel-defense-v[0-9]*.pptx
+/reports/hotel-demo-cropped.mp4
+/reports/~$*.pptx
+
+# --- Локальное хранилище MLflow ---
+/mlflow.db*
+/mlartifacts/
+/mlruns/
 
 # --- IDE / ОС ---
 .idea/

@@ -36,3 +36,46 @@ services:
     command: ["serve", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "8000:8000"
+    environment:
+      HOTEL_ML_DATABASE_URL: "host=postgres dbname=hotel user=hotel"
+      PGPASSWORD: "${HOTEL_POSTGRES_PASSWORD:-hotel_demo}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: hotel
+      POSTGRES_USER: hotel
+      POSTGRES_PASSWORD: "${HOTEL_POSTGRES_PASSWORD:-hotel_demo}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./configs/prediction_log.sql:/docker-entrypoint-initdb.d/prediction_log.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "hotel", "-d", "hotel"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./configs/prometheus:/etc/prometheus:ro
+    depends_on:
+      - api
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./configs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./configs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres_data:

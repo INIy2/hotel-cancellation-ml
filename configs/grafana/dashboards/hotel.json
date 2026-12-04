@@ -1,0 +1,153 @@
+{
+  "title": "Hotel Cancellation API",
+  "uid": "hotel-cancellation-api",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Запросы прогноза в секунду",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotel-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Запросы",
+          "expr": "sum(rate(hotel_http_requests_total{route=~\"/predict.*\"}[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Доля ответов 5xx",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotel-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Ошибки 5xx",
+          "expr": "(sum(rate(hotel_http_requests_total{route=~\"/predict.*\",status=~\"5..\"}[5m])) or vector(0)) / sum(rate(hotel_http_requests_total{route=~\"/predict.*\"}[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Задержка прогноза p95",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotel-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(hotel_http_request_duration_seconds_bucket{route=~\"/predict.*\"}[5m])))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Прогнозы по группам риска за 5 минут",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotel-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{risk_segment}}",
+          "expr": "sum by (risk_segment) (increase(hotel_predictions_total[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Ошибки записи в PostgreSQL за 5 минут",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hotel-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "axisSoftMax": 1
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Ошибки записи",
+          "expr": "increase(hotel_prediction_log_errors_total[5m])"
+        }
+      ]
+    }
+  ]
+}

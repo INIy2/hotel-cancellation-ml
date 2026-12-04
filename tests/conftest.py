@@ -74,6 +74,12 @@ def make_bookings(
     return add_arrival_date(df)
 
 
+@pytest.fixture(autouse=True)
+def _no_mlflow(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Тесты не должны писать в mlflow.db проекта; тест трекинга включает его сам."""
+    monkeypatch.setenv("HOTEL_ML_TRACKING", "0")
+
+
 @pytest.fixture
 def bookings() -> pd.DataFrame:
     return make_bookings()
