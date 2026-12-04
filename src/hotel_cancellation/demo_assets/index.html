@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Демонстрация · Прогноз отмены брони</title>
+  <link rel="stylesheet" href="/assets/panel.css?v=forecast-score">
+  <script defer src="/assets/panel.js?v=forecast-score"></script>
+</head>
+<body>
+  <main class="wrap">
+    <section class="launch" aria-labelledby="launch-title">
+      <div>
+        <h1 id="launch-title">Демонстрация сервиса</h1>
+        <div class="actions">
+          <button type="button" id="start">Запустить демо</button>
+          <button type="button" id="warmup" class="secondary" disabled>Подготовить графики</button>
+        </div>
+        <p class="progress" id="launch-message" role="status">Для запуска открой Docker Desktop.</p>
+        <p class="progress" id="warmup-message" role="status"></p>
+      </div>
+      <aside class="service-links" aria-label="Инструменты">
+        <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noopener">Swagger <span id="api-status">Проверяю</span></a>
+        <a href="http://127.0.0.1:3000/d/hotel-cancellation-api" target="_blank" rel="noopener">Grafana <span id="grafana-status">Проверяю</span></a>
+        <a href="http://127.0.0.1:5000/" target="_blank" rel="noopener">MLflow <span id="mlflow-status">Проверяю</span></a>
+        <a href="http://127.0.0.1:9090/alerts" target="_blank" rel="noopener">Алерты Prometheus <span id="prometheus-status">Проверяю</span></a>
+      </aside>
+    </section>
+
+    <section id="forecast" class="panel" aria-labelledby="forecast-title">
+      <div class="section-head">
+        <div>
+          <h2 id="forecast-title">Один запрос на прогноз</h2>
+        </div>
+        <button type="button" id="predict" disabled>Отправить пример</button>
+      </div>
+      <div class="example-picker">
+        <label for="booking-example">Пример брони</label>
+        <select id="booking-example" disabled><option value="">Загружаю примеры…</option></select>
+        <button type="button" class="secondary" id="random-example" disabled>Выбрать случайный</button>
+      </div>
+      <p class="progress" id="sent-example" role="status"></p>
+      <div class="forecast-score" id="forecast-score" role="status" hidden>
+        <strong id="score-percent"></strong>
+        <div><span>Вероятность отмены</span><b id="score-risk"></b></div>
+      </div>
+      <p class="request-id" id="request-id" role="status">После запроса здесь появится X-Request-ID.</p>
+      <p id="trace-error" class="error" role="status"></p>
+      <div class="trace">
+        <div><h3>Ответ FastAPI</h3><pre id="response">Ожидает запроса</pre></div>
+        <div><h3>Лог API</h3><pre id="log">Ожидает запроса</pre></div>
+        <div><h3>Строка PostgreSQL</h3><pre id="postgres">Ожидает запроса</pre></div>
+      </div>
+    </section>
+
+    <section id="observe" class="two-up" aria-label="Мониторинг и эксперименты">
+      <article class="panel">
+        <div class="section-head">
+          <h2>Метрики API</h2>
+          <a href="http://127.0.0.1:3000/d/hotel-cancellation-api" target="_blank" rel="noopener">Открыть Grafana</a>
+        </div>
+        <dl class="metrics">
+          <div><dt>Запросов в секунду</dt><dd id="rps">—</dd></div>
+          <div><dt>Задержка p95</dt><dd id="p95">—</dd></div>
+        </dl>
+        <p id="metrics-message" class="progress">Графики заполняются после пробных запросов.</p>
+      </article>
+      <article class="panel">
+        <div class="section-head">
+          <div><h2>Эксперименты</h2><p>ROC-AUC у S3 и S8 из сохранённых прогонов</p></div>
+          <a id="open-experiments" href="http://127.0.0.1:5000/" target="_blank" rel="noopener">Открыть MLflow</a>
+        </div>
+        <table>
+          <thead><tr><th>Шаг</th><th>Средний по фолдам</th><th>Поздний фолд</th></tr></thead>
+          <tbody id="experiments"><tr><td colspan="3">Запусти MLflow через панель.</td></tr></tbody>
+        </table>
+      </article>
+    </section>
+
+  </main>
+</body>
+</html>
