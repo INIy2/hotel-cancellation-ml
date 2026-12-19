@@ -37,6 +37,7 @@ from hotel_cancellation.train import (
     describe_split,
     evaluate_pipeline,
     fit_pipeline,
+    format_number,
     load_training_data,
     write_json,
 )
@@ -281,27 +282,75 @@ def simulate_stream(
 
 
 def _write_timeline(cfg: Config, timeline: list[tuple[str, RetrainOutcome]]) -> None:
+    triggers = {
+        TRIGGER_VOLUME: "объём данных",
+        TRIGGER_DRIFT: "дрейф признаков",
+        TRIGGER_AGE: "возраст данных модели",
+        TRIGGER_MANUAL: "ручной запуск",
+    }
+    decisions = {
+        STATUS_NO_DATA: "нет подходящих данных",
+        STATUS_SKIPPED: "ждём новые данные",
+        STATUS_DEPLOYED: "выпуск",
+        STATUS_GATE_FAILED: "отказ",
+    }
     lines = [
-        "# Журнал симуляции автоматического переобучения",
+        "# Журнал переобучения",
         "",
-        "| Партия | Новых строк | Сработавшие триггеры | Champion | Challenger | "
-        "ROC-AUC champion | ROC-AUC challenger | Brier champion | Brier challenger | Решение |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "В симуляции каждый CSV содержит брони за один месяц с известными исходами. "
+        "В столбце «Новых строк» учтены все проверенные партии, которые ещё не вошли "
+        "в историю. После выпуска версии отсчёт начинается заново.",
+        "",
+        "| Месяц | Новых строк | Активная версия до проверки | Причина обучения | Решение |",
+        "|---|---:|---|---|---|",
     ]
-
-    def fmt(metrics: dict[str, float] | None, key: str) -> str:
-        return f"{metrics[key]:.4f}" if metrics else "-"
-
-    for month, o in timeline:
-        fired = ", ".join(o.trigger.get("fired", [])) or "-"
-        if o.quarantined:
-            fired += f" (в карантин: {', '.join(o.quarantined)})"
-        lines.append(
-            f"| {month} | {o.trigger.get('new_rows', 0)} | {fired} | {o.champion_version or '-'} | "
-            f"{o.version or '-'} | {fmt(o.champion_metrics, 'roc_auc')} | "
-            f"{fmt(o.challenger_metrics, 'roc_auc')} | {fmt(o.champion_metrics, 'brier')} | "
-            f"{fmt(o.challenger_metrics, 'brier')} | **{o.status}** |"
-        )
+    quarantine = []
+    comparisons = []
+    for month, outcome in timeline:
+        fired = outcome.trigger.get("fired", [])
+        reason = ", ".join(triggers.get(key, key) for key in fired) or "нет"
+        decision = decisions[outcome.status]
+        if outcome.version:
+            decision += f" `{outcome.version}`"
+        rows = format_number(outcome.trigger.get("new_rows", 0))
+        current = outcome.champion_version or "нет"
+        lines.append(f"| {month} | {rows} | {current} | {reason} | {decision} |")
+        for name in outcome.quarantined:
+            quarantine.append(f"Файл `{name}` попал в карантин.")
+        before, after = outcome.champion_metrics, outcome.challenger_metrics
+        if before and after:
+            auc = f"{format_number(before['roc_auc'], 4)} → {format_number(after['roc_auc'], 4)}"
+            brier = f"{format_number(before['brier'], 4)} → {format_number(after['brier'], 4)}"
+            comparisons.append(f"| {month} | {current} → {outcome.version} | {auc} | {brier} |")
+    if quarantine:
+        lines += [
+            "",
+            " ".join(quarantine) + " Строки из карантина в таблицу не входят. "
+            "Остальные партии проходят проверку независимо.",
+        ]
+    if comparisons:
+        lines += [
+            "",
+            "## Сравнение версий",
+            "",
+            "В каждой строке сначала указаны результаты действующей модели, затем кандидата. "
+            "Обе версии проверяли на одних и тех же бронях. От месяца к месяцу выборка меняется.",
+            "",
+            "| Месяц | Версии | ROC-AUC | Brier |",
+            "|---|---|---:|---:|",
+            *comparisons,
+            "",
+            "![ROC-AUC действующей модели и кандидата по месяцам](figures/retrain_timeline.png)",
+            "",
+            "Рост ROC-AUC означает, что модель лучше ранжирует брони по риску. "
+            "Снижение Brier означает, что прогнозы вероятности стали точнее. "
+            "При отказе в выпуске прогнозы продолжает выдавать прежняя версия.",
+        ]
+    lines += [
+        "",
+        "[Условия запуска и выпуска](../Model_retrain_BPMN.md) · "
+        "[Результаты всех проверок](retrain_simulation.json)",
+    ]
     path = cfg.paths.reports / "retrain_simulation.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

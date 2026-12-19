@@ -123,8 +123,101 @@ def write_json(payload: Any, path: Path) -> None:
     )
 
 
+def format_number(value: float, digits: int = 0) -> str:
+    return f"{value:,.{digits}f}".replace(",", " ").replace(".", ",")
+
+
 def _fmt_ci(ci: dict[str, float], digits: int) -> str:
-    return f"{ci['point']:.{digits}f} [{ci['low']:.{digits}f}; {ci['high']:.{digits}f}]"
+    point, low, high = (format_number(ci[key], digits) for key in ("point", "low", "high"))
+    return f"{point} [{low}…{high}]"
+
+
+def _comparison_markdown(
+    split: dict[str, Any], results: dict[str, dict[str, float]], intervals: dict[str, Any]
+) -> str:
+    names = {
+        "hist_gb": "Градиентный бустинг",
+        "random_forest": "Случайный лес",
+        "logreg": "Логистическая регрессия",
+    }
+    start, end = split["test_period"]
+    best = max(results, key=lambda key: results[key]["roc_auc"])
+    threshold = format_number(results[best]["threshold"] * 100, 1)
+    benefit = "net_benefit_per_1000_bookings_eur"
+    lines = [
+        "# Сравнение моделей",
+        "",
+        "Брони отсортировали по дате заезда. "
+        f"На обучение выделили {format_number(split['train_rows'])} ранних записей. "
+        f"Все три модели проверили на следующих {format_number(split['test_rows'])} "
+        f"бронированиях за период с {start} по {end}. "
+        "В [экспериментах](experiments.md) этот период соответствует третьему фолду.",
+        "",
+        "## Качество прогноза",
+        "",
+        "ROC-AUC показывает, как модель ранжирует брони по риску. "
+        "PR-AUC характеризует соотношение точности и полноты при разных порогах. "
+        "Чем меньше Brier, тем ближе прогнозы к фактическим исходам.",
+        "",
+        "| Модель | ROC-AUC | PR-AUC | Brier |",
+        "|---|---:|---:|---:|",
+    ]
+    for name, ci in intervals["models"].items():
+        lines.append(
+            f"| {names[name]} | {_fmt_ci(ci['roc_auc'], 3)} | {_fmt_ci(ci['pr_auc'], 3)} "
+            f"| {_fmt_ci(ci['brier'], 3)} |"
+        )
+    lines += [
+        "",
+        f"{names[best]} даёт наибольший ROC-AUC на этом периоде "
+        f"({format_number(results[best]['roc_auc'], 3)}). "
+        f"В квадратных скобках приведены {intervals['level']:.0%}-е доверительные интервалы. "
+        f"Для оценки использовали {format_number(intervals['n_boot'])} повторов бутстрэпа.",
+        "",
+        f"## Решения при пороге {threshold}%",
+        "",
+        "Precision показывает долю отмен и незаездов среди отмеченных броней. "
+        "Recall показывает, какую долю всех отмен и незаездов удалось найти. "
+        "F1 объединяет эти показатели в одно число.",
+        "",
+        "| Модель | Precision | Recall | F1 | Эффект на 1 000 броней, € |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for name, metrics in results.items():
+        effect = intervals["models"][name][benefit]
+        lines.append(
+            f"| {names[name]} | {format_number(metrics['precision'], 3)} "
+            f"| {format_number(metrics['recall'], 3)} | {format_number(metrics['f1'], 3)} "
+            f"| {_fmt_ci(effect, 0)} |"
+        )
+    lines += [
+        "",
+        "Основой расчёта служит [условная стоимость верного и ложного сигнала]"
+        "(../README.md#экономический-эффект). Фактическую выручку отеля по этим данным "
+        "оценить нельзя.",
+        "",
+        "## Разница между моделями",
+        "",
+        "Из показателей бустинга вычли показатели каждой из двух других моделей. "
+        "При парном бутстрэпе на каждом повторе все модели получают одни и те же брони. "
+        "Если интервал разницы не включает ноль, на этом срезе различие статистически значимо.",
+        "",
+        "| С чем сравнили бустинг | Разница ROC-AUC | Разница Brier | Разница на 1 000 броней, € |",
+        "|---|---:|---:|---:|",
+    ]
+    for pair, diff in intervals["differences"].items():
+        other = pair.split(" - ")[1]
+        lines.append(
+            f"| {names[other]} | {_fmt_ci(diff['roc_auc'], 3)} | {_fmt_ci(diff['brier'], 3)} "
+            f"| {_fmt_ci(diff[benefit], 0)} |"
+        )
+    lines += [
+        "",
+        "Положительная разница ROC-AUC и отрицательная разница Brier говорят в пользу "
+        "бустинга. [Метрики и интервалы в JSON](model_comparison.json) · "
+        "[Карточка модели](../model_card.md)",
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def run_compare(cfg: Config) -> dict[str, dict[str, float]]:
@@ -146,41 +239,13 @@ def run_compare(cfg: Config) -> dict[str, dict[str, float]]:
 
     logger.info("Считаю bootstrap-интервалы (%d повторов)", 1000)
     intervals = bootstrap_intervals(y_test, probas, cfg.business, seed=cfg.seed)
+    split = describe_split(train_df, test_df)
     write_json(
-        {
-            "split": describe_split(train_df, test_df),
-            "results": results,
-            "confidence_intervals": intervals,
-        },
+        {"split": split, "results": results, "confidence_intervals": intervals},
         cfg.paths.reports / "model_comparison.json",
     )
-    lines = [
-        "| Модель | ROC-AUC [95% ДИ] | PR-AUC [95% ДИ] | Brier [95% ДИ] | Precision | Recall "
-        "| F1 | Эффект, €/1000 броней [95% ДИ] |",
-        "|---|---|---|---|---|---|---|---|",
-    ]
-    for name, m in results.items():
-        ci = intervals["models"][name]
-        lines.append(
-            f"| {name} | {_fmt_ci(ci['roc_auc'], 3)} | {_fmt_ci(ci['pr_auc'], 3)} | "
-            f"{_fmt_ci(ci['brier'], 3)} | {m['precision']:.3f} | {m['recall']:.3f} | "
-            f"{m['f1']:.3f} | {_fmt_ci(ci['net_benefit_per_1000_bookings_eur'], 0)} |"
-        )
-    lines += [
-        "",
-        "Разница итоговой модели с кандидатами (парный bootstrap, 95% ДИ). "
-        "Если интервал не содержит 0, разница статистически значима.",
-        "",
-        "| Сравнение | Δ ROC-AUC | Δ Brier | Δ €/1000 броней |",
-        "|---|---|---|---|",
-    ]
-    for pair, diff in intervals.get("differences", {}).items():
-        lines.append(
-            f"| {pair} | {_fmt_ci(diff['roc_auc'], 3)} | {_fmt_ci(diff['brier'], 3)} | "
-            f"{_fmt_ci(diff['net_benefit_per_1000_bookings_eur'], 0)} |"
-        )
     (cfg.paths.reports / "model_comparison.md").write_text(
-        "\n".join(lines) + "\n", encoding="utf-8", newline="\n"
+        _comparison_markdown(split, results, intervals), encoding="utf-8", newline="\n"
     )
     return results
 
